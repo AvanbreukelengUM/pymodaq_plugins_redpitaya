@@ -50,7 +50,7 @@ class DAQ_Move_RedpitayaAnalogSlow(DAQ_Move_base):
     is_multiaxes = True
     _axis_names: Union[List[str], Dict[str, int]] = ['voltage']
     _controller_units: Union[str, List[str]] = ['V']
-    _epsilons: Union[float, List[float]] = [0.005]  # Resolution of reading is 5mV
+    _epsilons: Union[float, List[float]] = [0.007]  # Resolution of reading is 7mV
     data_actuator_type = DataActuatorType.DataActuator
 
     params = [   {'title': 'IP Address:', 'name': 'ip_address', 'type': 'str',
