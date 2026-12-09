@@ -142,8 +142,10 @@ class DAQ_1DViewer_Scan(DAQ_Viewer_base):
         """ Adapt the allowed amplitude range to the board: 1 V max for the original
         Red Pitaya, 2 V for the STEMlab 125-14 Pro (Gen 2). The ``amplitude_values`` property
         needs a pymeasure version with dynamic amplitude ranges."""
-        self.aout.amplitude_values = [0, generation]
-        self.aout.offset_values = [-generation, generation]
+        self.mover.analog_out[1].amplitude_values = [0, generation]
+        self.mover.analog_out[1].offset_values = [-generation, generation]
+        self.mover.analog_out[1].burst_initial_voltage_values = [-generation, generation]
+        self.mover.analog_out[1].burst_last_voltage_values = [-generation, generation]
 
     def ini_detector(self, controller=None):
         """Detector communication initialization
@@ -196,6 +198,8 @@ class DAQ_1DViewer_Scan(DAQ_Viewer_base):
         self.mover.analog_out[1].offset = 0
         self.mover.analog_out[1].burst_initial_voltage = self.start
         self.mover.analog_out[1].burst_last_voltage = self.finish
+        # self.mover.analog_out[1].burst_initial_voltage = self.start
+        # self.mover.analog_out[1].burst_last_voltage = self.finish
         self.mover.analog_out[1].burst_num_cycles = 1
         self.mover.analog_out[1].burst_num_repetitions = 1
         self.mover.analog_out[1].enable = True
