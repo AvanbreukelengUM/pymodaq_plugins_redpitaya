@@ -213,7 +213,6 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
             self.controller = controller
 
         self._apply_board_generation(self.settings['gen'])
-        print(self.settings['gen'])
         self.aout.shape = self.settings['shape'] #plugin_config('generator', 'shape')
 
         if self.axis_name =='frequency':
