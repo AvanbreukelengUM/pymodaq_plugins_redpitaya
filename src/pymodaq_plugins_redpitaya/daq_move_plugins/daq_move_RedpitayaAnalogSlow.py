@@ -138,7 +138,6 @@ class DAQ_Move_RedpitayaAnalogSlow(DAQ_Move_base):
 
         if self.is_master:  # is needed when controller is master
             self.controller = RedPitayaScpi(ip_address=self.settings['ip_address']) #  arguments for instantiation!)
-            # self.controller = RedPitayaScpi(ip_address=plugin_config('ip_address')) #  arguments for instantiation!)
         else:
             self.controller = controller
 

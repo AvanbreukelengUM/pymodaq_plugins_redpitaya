@@ -134,9 +134,16 @@ class DAQ_1DViewer_RedPitayaSCPI(DAQ_Viewer_base):
         initialized: bool
             False if initialization failed otherwise True
         """
-        self.ini_detector_init(old_controller=controller,
-                               new_controller=RedPitayaScpi(ip_address=self.settings['ip_address'],
-                                                            port=self.settings['port']))
+        if self.is_master:
+            self.controller = RedPitayaScpi(ip_address=self.settings['ip_address'],
+                                                            port=self.settings['port'])  #instantiate you driver with whatever arguments are needed
+        else:
+            self.controller = controller
+
+
+        # self.ini_detector_init(old_controller=controller,
+        #                        new_controller=RedPitayaScpi(ip_address=self.settings['ip_address'],
+        #                                                     port=self.settings['port']))
         bname = self.controller.name
         self.settings.child('bname').setValue(bname)
 

@@ -48,11 +48,9 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
        """
 
     is_multiaxes = True
-    _axis_names: Union[List[str], Dict[str, int]] = ['amplitude', 'frequency']
-    _controller_units: Union[str, List[str]] = ['V','Hz']
-    _epsilon: Union[float, List[float]] = [0.00025, 1] # Detailing 5mV and 1Hz. Resolution of reading is 0.25mV
-    # _epsilon: Union[float, List[float]] = 0.1  # Detailing 1mV and 1Hz #TODO replace this by a value that is correct depending on your controller
-    # TODO it could be a single float of a list of float (as much as the number of axes)
+    _axis_names: Union[List[str], Dict[str, int]] = ['amplitude', 'frequency','offset']
+    _controller_units: Union[str, List[str]] = ['V','Hz','V']
+    _epsilon: Union[float, List[float]] = [0.0025, 1, 0.0025] # Detailing 0.25mV and 1Hz. Resolution of reading is 0.25mV
     data_actuator_type = DataActuatorType.DataActuator
 
     params = [   {'title': 'IP Address:', 'name': 'ip_address', 'type': 'str',
@@ -67,8 +65,7 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
                   'value': plugin_config('generator', 'channel')},
 
                  {'title': 'Gen Trigger:', 'name': 'gen_trigger', 'type': 'list',
-                  'limits': AnalogOutputFastChannel.GEN_TRIGGER_SOURCES, 'value': plugin_config('generator', 'gen_trigger'),
-                  'readonly': True},  #[Type]: "not working at the moment"},
+                  'limits': AnalogOutputFastChannel.GEN_TRIGGER_SOURCES, 'value': plugin_config('generator', 'gen_trigger')},  #[Type]: "not working at the moment"},
                  {'title': 'Enable', 'name': 'enable', 'type': 'bool', 'value': False },
                 {'title': 'Shape', 'name': 'shape', 'type': 'list',
                       'limits': AnalogOutputFastChannel.SHAPES, 'value': plugin_config('generator', 'shape')},
@@ -135,6 +132,9 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
             elif param.value() == 'amplitude':
                 self.settings.child('bounds', 'min_bound').setValue(0)
                 self.settings.child('bounds', 'max_bound').setValue(self.settings['gen'])
+            elif param.value() == 'offset':
+                self.settings.child('bounds', 'min_bound').setValue(-self.settings['gen'])
+                self.settings.child('bounds', 'max_bound').setValue(self.settings['gen'])
             self.settings.child('bounds', 'is_bounds').value()
             self.settings.child('bounds', 'is_bounds').setValue(True)
 
@@ -143,6 +143,13 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
             if self.axis_name == 'amplitude':
                 self.settings.child('bounds', 'min_bound').setValue(0)
                 self.settings.child('bounds', 'max_bound').setValue(param.value())
+            if self.axis_name == 'offset':
+                self.settings.child('bounds', 'min_bound').setValue(-param.value())
+                self.settings.child('bounds', 'max_bound').setValue(param.value())
+
+        elif param.name() == 'channel':
+            self._apply_board_generation(self.settings['gen'])
+
         elif param.name() == 'enable':
             self.aout.enable = param.value()
         elif param.name() == 'shape':
@@ -174,6 +181,7 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
         Red Pitaya, 2 V for the STEMlab 125-14 Pro (Gen 2). The ``amplitude_values`` property
         needs a pymeasure version with dynamic amplitude ranges."""
         self.aout.amplitude_values = [0, generation]
+        self.aout.offset_values = [-generation, generation]
 
     def is_enabled(self) -> bool:
         "It defines if the supply voltage is enabled on the output channel chosen"
@@ -205,6 +213,7 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
             self.controller = controller
 
         self._apply_board_generation(self.settings['gen'])
+        print(self.settings['gen'])
         self.aout.shape = self.settings['shape'] #plugin_config('generator', 'shape')
 
         if self.axis_name =='frequency':
@@ -213,12 +222,17 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
         elif self.axis_name == 'amplitude':
             self.settings.child('bounds', 'min_bound').setValue(0)
             self.settings.child('bounds', 'max_bound').setValue(self.settings['gen'])
+        elif self.axis_name == 'offset':
+            self.settings.child('bounds', 'min_bound').setValue(-self.settings['gen'])
+            self.settings.child('bounds', 'max_bound').setValue(self.settings['gen'])
         self.settings.child('bounds', 'is_bounds').value()
         self.settings.child('bounds', 'is_bounds').setValue(True)
         self.settings.child('bounds', 'is_bounds').setOpts(readonly=True)
 
-        self.aout.enable = True
-        self.aout.run() # TODO change this function to work with other trigger sources than INTernal trigger
+
+        if self.settings['gen_trigger'] == 'INT':
+            self.aout.enable = True
+            self.aout.run() # TODO change this function to work with other trigger sources than INTernal trigger
 
         info = "Whatever info you want to log"
         initialized = True
@@ -231,13 +245,17 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
         ----------
         value: (float) value of the absolute target positioning
         """
-        if not self.is_enabled():
-            self.aout.enable = True
+
         value = self.check_bound(value)  #if user checked bounds, the defined bounds are applied here
         self.target_value = value
         value = self.set_position_with_scaling(value)  # apply scaling if the user specified one
         setattr(self.aout, self.axis_name, value.value(self.axis_unit))
-        self.aout.run() # regenerates trigger, otherwise it will continue to generate on the passed settings
+        if self.settings['gen_trigger'] == 'INT':
+            if not self.is_enabled():
+                self.aout.enable = True
+            self.aout.run() # TODO change this function to work with other trigger sources than INTernal trigger
+
+        # self.aout.run() # regenerates trigger, otherwise it will continue to generate on the passed settings
         #  TODO change this function to work with other trigger sources than INTernal trigger
 
     def move_rel(self, value: DataActuator):
