@@ -45,6 +45,9 @@ class DAQ_1DViewer_Scan(DAQ_Viewer_base):
         {'title': 'Port:', 'name': 'port', 'type': 'int', 'value': plugin_config('port')},
         {'title': 'Board name:', 'name': 'bname', 'type': 'str', 'readonly': True},
 
+        {'title': 'Board Generation', 'name': 'gen', 'type': 'list', 'limits': {'Original': 1, 'Gen 2': 2},
+         'value': 2},
+
         {'title': 'Counting:', 'name': 'counting', 'type': 'group', 'children': [
             {'title': 'Port:', 'name': 'port_count', 'type': 'int',
              'value': plugin_config('scan', 'port_scan')},
@@ -127,10 +130,20 @@ class DAQ_1DViewer_Scan(DAQ_Viewer_base):
             self.mover.analog_out[1].burst_initial_voltage = self.start
             self.mover.analog_out[1].burst_last_voltage = self.finish
 
+        elif param.name() == 'gen':
+            self._apply_board_generation(param.value())
+
     @property
     def aout(self):
         """ It defines what output channel the user chose"""
         return self.mover.analog_out[1]
+
+    def _apply_board_generation(self, generation: int):
+        """ Adapt the allowed amplitude range to the board: 1 V max for the original
+        Red Pitaya, 2 V for the STEMlab 125-14 Pro (Gen 2). The ``amplitude_values`` property
+        needs a pymeasure version with dynamic amplitude ranges."""
+        self.aout.amplitude_values = [0, generation]
+        self.aout.offset_values = [-generation, generation]
 
     def ini_detector(self, controller=None):
         """Detector communication initialization
@@ -159,6 +172,7 @@ class DAQ_1DViewer_Scan(DAQ_Viewer_base):
 
         bname = self.controller.name
         self.settings.child('bname').setValue(bname)
+        self._apply_board_generation(self.settings['gen'])
 
         self.controller.reset()
         self.controller.set_threshold(self.settings['counting', 'threshold'])
