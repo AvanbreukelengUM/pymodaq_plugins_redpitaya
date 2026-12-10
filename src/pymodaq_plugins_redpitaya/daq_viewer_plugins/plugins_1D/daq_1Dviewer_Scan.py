@@ -188,7 +188,8 @@ class DAQ_1DViewer_Scan(DAQ_Viewer_base):
                                       port=self.settings['counting', 'port_count'])
         bname = self.detector.name
         self.settings.child('bname').setValue(bname)
-
+        self._apply_board_generation(self.settings['gen'])
+        
         self.detector.reset()
         self.detector.set_threshold(self.settings['counting', 'threshold'])
         self.detector.set_deadtime(self.settings['counting', 'deadtime'])
