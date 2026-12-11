@@ -173,7 +173,32 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
         elif param.name() == 'sweep_direction':
             self.aout.sweep_direction = param.value()
         elif param.name() == 'gen_trigger':
+            # props = ('amplitude', 'frequency', 'offset', 'phase', 'dutycycle')
+            # saved = {p: getattr(self.aout, p) for p in props}  # read before reset
+            #
+            # self.controller.output_reset()
+            # self.aout.gen_trigger_source = param.value()
+            # self._apply_board_generation(self.settings['gen'])
+            # self.aout.shape = self.settings['shape']
+            #
+            # for p, v in saved.items():  # restore
+            #     setattr(self.aout, p, v)
+            #
+            # self.aout.enable = self.settings['enable']
+            self.controller.output_reset()
             self.aout.gen_trigger_source = param.value()
+            # self._apply_board_generation(self.settings['gen'])
+            self.aout.shape = self.settings['shape']
+            # self.aout.offset = self.settings['offset']
+            # self.move_abs(self.target_value)
+            # if self.axis_name == 'amplitude':
+            #     self.settings.child('bounds', 'min_bound').setValue(0)
+            #     self.settings.child('bounds', 'max_bound').setValue(param.value())
+            # if self.axis_name == 'offset':
+            #     self.settings.child('bounds', 'min_bound').setValue(-param.value())
+            #     self.settings.child('bounds', 'max_bound').setValue(param.value())
+            # # re-set amplitude / frequency for the current axis here
+            self.aout.enable = self.settings['enable']
 
     def _apply_board_generation(self, generation: int):
         """ Adapt the allowed amplitude range to the board: 1 V max for the original
@@ -225,6 +250,8 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
 
         if self.settings['gen_trigger'] == 'INT':
             self.aout.run()
+        # else:
+        #     self.controller.output_reset()
 
         info = "Whatever info you want to log"
         initialized = True
@@ -244,6 +271,8 @@ class DAQ_Move_RedpitayaSCPI(DAQ_Move_base):
         setattr(self.aout, self.axis_name, value.value(self.axis_unit))
         if self.settings['gen_trigger'] == 'INT':
             self.aout.run()
+        # else:
+        #     self.controller.output_reset()
             # regenerates trigger, otherwise it will continue to generate on the passed settings
 
     def move_rel(self, value: DataActuator):
